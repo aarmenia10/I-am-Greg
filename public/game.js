@@ -30,7 +30,7 @@ sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -.0
 Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
 const glow = new T.PointLight(0xffc070, 0, 34, 1.4); scene.add(hemi, sun, sun.target, glow);
 let portrait = true;
-const size = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; portrait = w < h; cam.fov = portrait ? 64 : 52; cam.updateProjectionMatrix(); };
+const size = () => { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; portrait = w < h; cam.fov = cam.userData.fov = portrait ? 64 : 52; cam.updateProjectionMatrix(); };
 addEventListener('resize', size); size();
 
 /* ---------- textures drawn by hand ---------- */
@@ -220,6 +220,7 @@ function music(zone) {
   if (!AC || AC.state !== 'running') return; const now = AC.currentTime; if (zone !== mZone) { mZone = zone; mi = 0; mt = now + .4; } if (mt < now - 1) mt = now + .1;
   if (zone === 'land') { while (mt < now + .25) { const [t, n, l] = deck[mi], s = .155, w = mt - now; tone(N(n), N(n), l * s + .15, .06, 'triangle', w, mus); if (t % 4 === 0) tone(N(t % 8 ? 43 : 48), N(t % 8 ? 43 : 48), .3, .11, 'triangle', w, mus); mi = (mi + 1) % deck.length; mt += l * s; if (!mi) mt += s * 16; } }
   else if (zone === 'cage') { const pat = [60, 67, 72, 76, 74, 67, 64, 67, 57, 64, 69, 72, 71, 64, 60, 64, 53, 60, 65, 69, 72, 69, 65, 60, 55, 62, 67, 71, 74, 71, 67, 62]; while (mt < now + .25) { const n = pat[mi]; tone(N(n + 12), N(n + 12), .6, .028, 'sine', mt - now, mus); if (mi % 8 === 0) tone(N(n - 12), N(n - 12), 1.4, .06, 'triangle', mt - now, mus); mi = (mi + 1) % pat.length; mt += .3; } }
+  else if (zone === 'club') { const st = 60 / 124 / 4, RT = [45, 45, 41, 43]; while (mt < now + .25) { const w = mt - now, s = mi % 16, root = RT[(mi >> 4) % 4]; if (s % 4 === 0) tone(160, 40, .24, .32, 'sine', w, mus); if (s % 4 === 2) hiss(.05, 9000, .05, w, 1.5); if (s % 2 === 1) tone(N(root - 12), N(root - 12), .11, .08, 'sawtooth', w, mus); if (s === 4 || s === 12) hiss(.12, 2200, .08, w, .8); if (s === 6 || s === 14) [0, 3, 7].forEach(k => tone(N(root + 12 + k), N(root + 12 + k), .14, .025, 'square', w, mus)); mi++; mt += st; } }
   else while (mt < now + .25) { const n = [48, 55, 60, 63, 67, 63, 60, 55][mi % 8] + (mi % 32 > 15 ? -4 : 0); tone(N(n + 12), N(n + 12), .16, .05, 'triangle', mt - now, mus); mi++; mt += .13; }
 }
 
@@ -250,8 +251,8 @@ let sayT = 0; const say = (t, d) => { const e = $('say'); e.textContent = t; e.c
 const QUESTS = { hay: 'Eat hay (the good hay)', cuke: 'Eat cucumber', lettuce: 'Eat lettuce', pellet: 'Eat pellets', water: 'Boop the water bottle', pee: 'Pee somewhere important', poop: 'Poop 25 times', photo: 'Poop on the picture in Gregland', hide: 'Hide in all three hidey holes', hand: 'Wheek until The Hand brings snacks', present: 'Open the present in the cage', tunnel: 'Go through the tunnel', lights: 'Power the Christmas tree with the wheel', pit: 'Dive in the pea pit', slides: 'Ride both slides', bowl: 'Knock down all ten carrots', goal: 'Score a pea goal', song: 'Play Jingle Bells on the floor piano', cloud: 'Bounce up to the lettuce cloud' };
 const nQ = Object.keys(QUESTS).length, qn = () => Object.keys(QUESTS).filter(k => save.done[k]).length;
 let toastT = 0; const toastQ = []; const toast = (a, b) => toastQ.push([a, b]);
-function quest(k) { if (save.done[k]) return; save.done[k] = 1; store(); $('cnt').textContent = qn() + '/' + nQ; toast('Done', QUESTS[k]); if (qn() === nQ) setTimeout(() => { unlock('crown'); toast('Everything done', 'You are now King Greg'); burst(G.p.clone().setY(G.p.y + 2), 120, PARTY, { sp: 7, up: 10, life: 2.5, s: .2 }); }, 3500); }
-function drawList() { $('list').querySelector('ul').replaceChildren(...Object.entries(QUESTS).map(([k, t]) => { const l = document.createElement('li'); l.textContent = t; if (save.done[k]) l.className = 'y'; return l; })); }
+function quest(k) { if (save.done[k]) return; save.done[k] = 1; store(); $('cnt').textContent = qn() + '/' + nQ; toast('Done', QUESTS[k]); if (qn() === nQ) setTimeout(() => { unlock('crown'); toast('Everything done', 'You are now King Greg'); save.club = true; store(); setTimeout(() => toast('Psst', 'A secret burrow opened in Gregland'), 600); burst(G.p.clone().setY(G.p.y + 2), 120, PARTY, { sp: 7, up: 10, life: 2.5, s: .2 }); }, 3500); }
+function drawList() { const c = inClub(), Q = c ? CLUBQ : QUESTS, d = c ? save.cdone : save.done; $('list').querySelector('h2').textContent = c ? "Tonight's list" : "Greg's important list"; $('list').querySelector('ul').replaceChildren(...Object.entries(Q).map(([k, t]) => { const l = document.createElement('li'); l.textContent = t; if (d[k]) l.className = 'y'; return l; })); }
 let sheet = null; const open = id => { sheet = id; $(id).hidden = false; $(id).querySelector('[data-x]').focus({ preventScroll: true }); }, shut = () => { if (sheet) $(sheet).hidden = true; sheet = null; keys.clear(); };
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = shut);
 for (const id of ['list', 'card']) $(id).addEventListener('click', e => { if (e.target.id === id) shut(); });
@@ -286,7 +287,7 @@ $('ctx').addEventListener('click', e => { if (e.detail === 0) useCtx(); });
 /* ---------- zones ---------- */
 const S = { mode: 'title', t: 0 }, zones = {}; let zone;
 const mkZone = (id, o) => zones[id] = Object.assign({ id, g: new T.Group(), circ: [], plat: [], spots: [], trig: [], cam: [], tick: () => {} }, o);
-function enter(id, x, z, h, y = 0) { if (zone) scene.remove(zone.g); zone = zones[id]; scene.add(zone.g); G.p.set(x, y, z); G.h = yaw = h; G.vy = 0; scene.background.set(zone.sky); scene.fog.color.copy(scene.background); scene.fog.near = zone.fog[0]; scene.fog.far = zone.fog[1]; hemi.color.copy(col(zone.hemi[0])); hemi.groundColor.copy(col(zone.hemi[1])); hemi.intensity = zone.hemi[2]; sun.color.copy(col(zone.sun[0])); sun.intensity = zone.sun[1]; for (let i = 0; i < PO; i++) drawPoop(i); for (const t of zone.trig) t.armed = false; snap = true; }
+function enter(id, x, z, h, y = 0) { if (zone) scene.remove(zone.g); zone = zones[id]; scene.add(zone.g); G.p.set(x, y, z); G.h = yaw = h; G.vy = 0; scene.background.set(zone.sky); scene.fog.color.copy(scene.background); scene.fog.near = zone.fog[0]; scene.fog.far = zone.fog[1]; hemi.color.copy(col(zone.hemi[0])); hemi.groundColor.copy(col(zone.hemi[1])); hemi.intensity = zone.hemi[2]; sun.color.copy(col(zone.sun[0])); sun.intensity = zone.sun[1]; for (let i = 0; i < PO; i++) drawPoop(i); for (const t of zone.trig) t.armed = false; glow.color.set(0xffc070); glow.intensity = 0; F.place(); count(); snap = true; }
 const groundAt = (x, z, y) => { let b = 0; for (const p of zone.plat) if (p.y <= y + .75 && p.y > b && (x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) b = p.y; return b; };
 function collide(p, r, big) { let hit = null; for (const c of zone.circ) { if (p.y >= c.h || (c.big && !big)) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > .001) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; hit = { x: dx / d, z: dz / d }; } } const b = zone.b; for (const [k, lo, hi] of [['x', b[0] + r, b[1] - r], ['z', b[2] + r, b[3] - r]]) { if (p[k] < lo) { p[k] = lo; hit = { x: 0, z: 0, [k]: 1 }; } if (p[k] > hi) { p[k] = hi; hit = { x: 0, z: 0, [k]: -1 }; } } return hit; }
 const solid = (z, x, y, r, h = 9, big) => z.circ.push({ x, z: y, r, h, big });
@@ -373,7 +374,7 @@ function ribs(g, r, every, rad, thick, cols) { const n = r.len / every | 0; retu
 
 /* ===== the tunnel, which goes through space for some reason ===== */
 const tube = mkZone('tube', { b: [-999, 999, -999, 999], sky: '#0d3350', fog: [30, 130], hemi: ['#d7f0ff', '#3f6f8f', .95], sun: ['#fff1d0', .7] });
-const run = (() => { const p = [[0, 0, 0], [0, 0, 14], [6, 3, 30], [18, 2, 42], [32, -4, 46], [44, -2, 58], [44, 6, 74], [32, 10, 86], [16, 4, 92], [4, -4, 104], [2, -6, 122], [12, -2, 138], [28, 0, 148], [40, 0, 162], [40, 0, 180]]; const r = rail(p, { R: 2.3 }); tube.g.add(new T.Mesh(chute(r, 320, -PI, PI), glass('#7fd0ff', .32))); ribs(tube.g, r, 5.5, 2.35, .11, ['#ff6b4a', '#ffd23e', '#a9d94a', '#4fb3f5', '#ffffff']); return r; })();
+const run = (() => { const p = [[0, 0, 0], [0, 0, 14], [6, 3, 30], [18, 2, 42], [32, -4, 46], [44, -2, 58], [44, 6, 74], [32, 10, 86], [16, 4, 92], [4, -4, 104], [2, -6, 122], [12, -2, 138], [28, 0, 148], [40, 0, 162], [40, 0, 180]]; const r = rail(p, { R: 2.3 }); tube.g.add(tube.chute = new T.Mesh(chute(r, 320, -PI, PI), glass('#7fd0ff', .32))); ribs(tube.g, r, 5.5, 2.35, .11, ['#ff6b4a', '#ffd23e', '#a9d94a', '#4fb3f5', '#ffffff']); return r; })();
 const items = [], bunnies = [];
 { const g = tube.g; let i = 0; for (let u = .07; u < .95; u += .0165) { const bun = i % 9 === 6, k = bun ? 'bun' : ['cuke', 'cuke', 'pea', 'pea', 'lettuce'][(i / 4 | 0) % 5], a = Math.sin(i * .42) * 1.5 + (bun ? 1.6 : 0), f = frame(run, u), m = grp(g); m.position.copy(f.p).addScaledVector(f.s, Math.sin(a) * 1.75).addScaledVector(f.n, -Math.cos(a) * 1.75); m.up.copy(f.n); m.lookAt(m.position.clone().sub(f.t));
     if (k === 'cuke') slice(m, .42, 0, 0, 0, { r: [PI / 2, 0, 0] }); else if (k === 'pea') add(m, sph(.28), shiny('#7cc93a')); else if (k === 'lettuce') lettuce(m, 0, -.3, 0, .7); else { fur(m, sph(.42, 14, 10), 'fluff', 7, .22, 14, V(0, -.1, 0)); for (const s of [-1, 1]) { add(m, sph(.1), mWhite, s * .17, .1, .46, { c: false }); add(m, sph(.05), mBlack, s * .17, .1, .55, { c: false }); } }
@@ -385,7 +386,7 @@ const items = [], bunnies = [];
   tube.tick = (dt, t) => { for (const m of tube.fl) { m.rotation.x += dt * m.userData.v; m.rotation.y += dt * .3; } for (const q of items) if (q.k !== 'bun') q.m.rotateZ(dt * 2); };
 }
 function carrot(p, x, y, z, s = 1) { const g = grp(p, x, y, z); g.scale.setScalar(s); add(g, cyl(.34, .2, 1.3, 14), M('#f2842a'), 0, .65, 0); add(g, sph(.34, 14, 8), M('#f2842a'), 0, 1.3, 0, { s: [1, .5, 1] }); for (let i = 0; i < 5; i++) add(g, new T.ConeGeometry(.08, .75, 6), M(i % 2 ? '#5aa52f' : '#7bc243'), Math.sin(i * 1.26) * .12, 1.7, Math.cos(i * 1.26) * .12, { r: [Math.cos(i * 1.26) * .35, 0, -Math.sin(i * 1.26) * .35] }); return g; }
-function startTube(to) { const back = G.h; enter('tube', 0, 0, 0); S.mode = 'tube'; Object.assign(S, { s: .006, a: 0, v: 9, to, got: 0, flip: 0, back }); for (const q of items) { q.hit = false; q.m.visible = true; } sfx.whee(); say(save.done.tunnel ? pick(['Wheeeeeek!', 'I live in the walls now.']) : 'The sign said Greg only. I am Greg only.', 3); }
+function startTube(to, from = '') { const back = G.h; enter('tube', 0, 0, 0); S.mode = 'tube'; Object.assign(S, { s: .006, a: 0, v: 9, to, from, got: 0, flip: 0, back }); const neon = to === 'club' || from === 'club'; tube.chute.material.color.copy(col(neon ? '#ff6fe0' : '#7fd0ff')); if (neon) { scene.background.set('#1a0630'); scene.fog.color.copy(scene.background); } for (const q of items) { q.hit = false; q.m.visible = true; } sfx.whee(); say(save.done.tunnel ? pick(['Wheeeeeek!', 'I live in the walls now.']) : 'The sign said Greg only. I am Greg only.', 3); if (neon) say(to === 'club' ? 'The bass. It is coming from the walls.' : 'Bye club. I will tell my grandchildren about you.', 3); }
 
 /* ===== Gregland ===== */
 const land = mkZone('land', { b: [-27, 27, -22, 26], sky: '#1c4468', fog: [45, 130], hemi: ['#e6f1ff', '#6d7f94', .72], sun: ['#ffedd0', .72] });
@@ -399,7 +400,7 @@ const L = { pins: [], balls: [], keys: [] };
   inst(g, sph(.22, 6, 5), new T.MeshBasicMaterial({ fog: false }), 160, (i, d) => { const a = rnd(0, 7), e = rnd(.2, 1.3), r = 100; d.position.set(Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r); return '#fff4cf'; }, { v: false });
   const sn = new T.BufferGeometry(), sp = []; for (let i = 0; i < 420; i++) sp.push(rnd(-30, 30), rnd(0, 22), rnd(-26, 24)); sn.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); const snow = new T.Points(sn, new T.PointsMaterial({ color: 0xffffff, size: .26, map: tGlow, transparent: true, opacity: .9, depthWrite: false })); g.add(snow);
   // arrival tube
-  tubeMouth(g, 0, 25.8, PI, '#ff6b4a'); add(g, box(3.8, 1.8, .14), MT(tSign(['Home', '(has hay)'])), 0, 4.2, 25.8, { r: [0, PI, 0] }); land.trig.push({ x: 0, z: 25.1, y: 0, r: 1.15, go: () => startTube('cage') });
+  tubeMouth(g, 0, 25.8, PI, '#ff6b4a'); add(g, box(3.8, 1.8, .14), MT(tSign(['Home', '(has hay)'])), 0, 4.2, 25.8, { r: [0, PI, 0] }); land.trig.push({ x: 0, z: 25.1, y: 0, r: 1.15, go: () => startTube(save.home === 'house' && save.gf >= 0 ? 'house' : 'cage', 'land') });
   // welcome arch
   for (const s of [-1, 1]) { add(g, cyl(.35, .4, 7, 14), M('#c8201c'), s * 5.4, 3.5, 21.5); for (let i = 0; i < 5; i++) add(g, cyl(.45, .45, .45, 18), M('#fff6e4'), s * 5.4, .7 + i * 1.35, 21.5, { r: [.25, 0, .25], c: false }); solid(land, s * 5.4, 21.5, .4); } add(g, box(11.6, 2.2, .3), MT(tSign(['Gregland'], '#a9d94a', '#17350f')), 0, 7.4, 21.5).material.map.repeat.set(1, 1);
   // the picture on the floor (inlined, so WebGL may always read it)
@@ -488,6 +489,224 @@ var BCL; BCL = ['#ff4b3a', '#ffd23e', '#6be05a', '#5ab8ff', '#ffffff'];
 function dreamy() { if (S.dream) return; S.dream = true; setTimeout(() => say('Note: this is a dream. Real guinea pig backs say no to wheels and balls.', 5), 3200); }
 function rollMesh(m, v, r, dt) { const s = Math.hypot(v.x, v.z); if (s > .02) { const q = new T.Quaternion().setFromAxisAngle(V(v.z / s, 0, -v.x / s), s * dt / r); m.quaternion.premultiply(q); } }
 
+
+/* ===== club night: secret burrow, the club, her house, the family ===== */
+const clubOpen = () => !!save.club || qn() === nQ;
+const CLUBQ = { lettuce: "Smoke the devil's lettuce and get fried", drink: 'Get a drink at the bar', girl: 'Take a girl home' };
+if (!save.cdone) save.cdone = {}; if (save.gf === undefined) save.gf = -1; if (!save.pups) save.pups = []; if (!save.home) save.home = 'cage';
+const cqn = () => Object.keys(CLUBQ).filter(k => save.cdone[k]).length;
+const inClub = () => zone && zone.id === 'club';
+function count() { $('cnt').textContent = inClub() ? cqn() + '/3' : qn() + '/' + nQ; }
+function cquest(k) { if (save.cdone[k]) return; save.cdone[k] = 1; store(); count(); toast('Done', CLUBQ[k]); if (cqn() === 3) setTimeout(() => toast('Club night complete', 'Greg is a legend'), 3200); }
+const BEAT = 124 / 60, beatAt = t => Math.abs(Math.sin(t * PI * BEAT));
+const SKIN = { cream: '#fbf3e4', ginger: '#c9772f', brown: '#9a4f1f', black: '#1e181a', white: '#fcf8f0', gold: '#e2a656', grey: '#9a948c', choc: '#5a3320' };
+
+// cheap smooth-shaded guinea pig for everyone who is not Greg
+function pig(p, o = {}) {
+  const g = grp(p), b = grp(g); g.scale.setScalar(o.s || 1);
+  const bm = M(o.body || SKIN.cream), pm = M(o.patch || SKIN.ginger), hm = M(o.head || o.patch || SKIN.ginger);
+  add(b, sph(1, 18, 14), bm, 0, .6, -.1, { s: [.66, .55, 1.08] });
+  add(b, sph(1, 14, 10), pm, 0, .74, -.5, { s: [.62, .46, .66] });
+  const h = grp(b, 0, .8, .95); add(h, sph(1, 16, 12), hm, 0, 0, 0, { s: [.46, .42, .58] });
+  add(h, sph(1, 10, 8), M('#5c2f1c'), 0, -.02, .56, { s: [.08, .05, .04], c: false });
+  for (const s of [-1, 1]) {
+    add(h, sph(1, 10, 8), M('#d98f86'), s * .3, .34, -.1, { s: [.2, .05, .17], r: [.3, s * .5, -s * .5], c: false });
+    add(h, sph(.1, 12, 10), mBlack, s * .36, .1, .22, { c: false }); add(h, sph(.028, 6, 5), mWhite, s * .41, .15, .28, { c: false, v: false });
+  }
+  const feet = []; for (const [x, z] of [[.33, .62], [-.33, .62], [.42, -.62], [-.42, -.62]]) feet.push(add(g, sph(1, 8, 6), mPink, x, .07, z, { s: [.1, .07, .15], c: false }));
+  const a = o.acc;
+  if (a === 'bow') { const k = M('#ff4f9e'); for (const s of [-1, 1]) add(h, sph(1, 10, 8), k, s * .13, .42, -.05, { s: [.15, .1, .07], r: [0, 0, s * .4] }); add(h, sph(.06, 8, 6), k, 0, .42, -.05); }
+  if (a === 'flower') { for (let i = 0; i < 5; i++) add(h, sph(.08, 8, 6), M('#ffffff'), .27 + Math.cos(i * 1.26) * .1, .36 + Math.sin(i * 1.26) * .1, .02); add(h, sph(.06, 8, 6), M('#ffd23e'), .27, .36, .06); }
+  if (a === 'shades' || a === 'tuftshades') { const sb = shiny('#0a0a0e', { shininess: 140 }); add(h, box(.84, .07, .05), sb, 0, .16, .44, { c: false }); for (const s of [-1, 1]) add(h, box(.3, .18, .05), sb, s * .23, .1, .45, { c: false }); }
+  if (a === 'tuft' || a === 'tuftshades') for (let i = 0; i < 5; i++) add(h, new T.ConeGeometry(.09, .32, 6), hm, (i - 2) * .08, .42, .05 - Math.abs(i - 2) * .03, { r: [-.5, 0, (i - 2) * .3] });
+  if (a === 'phones') { const k = shiny('#26262c'); add(h, tor(.47, .045, 6, 20, PI), k, 0, .05, -.05); for (const s of [-1, 1]) add(h, cyl(.14, .14, .1, 14), shiny('#ff4fd8'), s * .47, .02, -.05, { r: [0, 0, PI / 2] }); }
+  return { g, b, h, feet };
+}
+// bounce a pig to the music
+function groove(o, t, k = 1, ph = 0) { const b = Math.abs(Math.sin(t * PI * BEAT + ph)); o.b.position.y = b * .22 * k; o.h.rotation.x = -.15 + b * .25 * k; o.b.rotation.z = Math.sin(t * PI * BEAT * .5 + ph) * .12 * k; }
+// walk a pig toward a point; returns distance left
+function stroll(q, tx, tz, dt, sp = 3.2) { const dx = tx - q.p.x, dz = tz - q.p.z, d = Math.hypot(dx, dz); if (d > .3) { q.h = turn(q.h, Math.atan2(dx, dz), 6, dt); const v = Math.min(sp, d * 3) * dt; q.p.x += Math.sin(q.h) * v; q.p.z += Math.cos(q.h) * v; q.ph = (q.ph || 0) + dt * 14; } q.o.g.position.set(q.p.x, q.y || 0, q.p.z); q.o.g.rotation.y = q.h; q.o.feet.forEach((f, i) => f.position.y = .07 + (d > .3 ? Math.max(0, Math.sin(q.ph + i * 1.6)) * .08 : 0)); return d; }
+
+/* --- the burrow in Gregland --- */
+const BX = 21, BZ = -17.6;
+{ const g = land.g, b = grp(g, BX, 0, BZ); L.burrow = b; b.visible = false;
+  const dirt = M('#6b4a2b'), dk = M('#4a3220');
+  add(b, sph(3, 26, 16), dirt, 0, 0, 0, { s: [1, .58, 1] }); for (let i = 0; i < 9; i++) add(b, sph(rnd(.3, .6), 8, 6), dk, Math.sin(i * .9) * rnd(2.2, 3), .2, Math.cos(i * .9) * rnd(1.6, 2.6) - .4);
+  add(b, new T.CircleGeometry(1.25, 28), new T.MeshBasicMaterial({ color: col('#0c0608') }), 0, .95, 2.33, { r: [-.42, 0, 0], c: false, v: false });
+  add(b, tor(1.25, .16, 8, 30), dk, 0, .95, 2.33, { r: [-.42, 0, 0] });
+  for (const [c, r] of [['#ff4fd8', .95], ['#4fd8ff', .7]]) add(b, tor(r, .045, 6, 28), new T.MeshBasicMaterial({ color: col(c) }), 0, .95, 2.1, { r: [-.42, 0, 0], c: false, v: false });
+  for (let i = 0; i < 6; i++) add(b, cyl(.035, .02, 1.2, 5), M('#3a2616'), rnd(-1, 1), 2 + rnd(-.2, .2), 2.2 + rnd(-.3, 0), { r: [rnd(-.6, .6), 0, rnd(-1, 1)] });
+  add(b, box(.22, 3.2, .22), M('#7a5530'), -3.3, 1.6, 2); add(b, box(3, 1.35, .16), MT(tSign(['CLUB'], '#d9c7a1', '#2a1a0e')), -3.3, 3.1, 2.05, { r: [0, .18, -.05] });
+  const lamp = grp(b, 3.5, 0, 1.6); add(lamp, cyl(.12, .17, 7.2, 10), shiny('#3b3f46'), 0, 3.6, 0); add(lamp, cyl(.06, .06, 1.3, 8), shiny('#3b3f46'), -.55, 7.1, 0, { r: [0, 0, PI / 2] });
+  add(lamp, cyl(.18, .42, .4, 12), shiny('#2a2d33'), -1.15, 6.95, 0); add(lamp, sph(.24, 12, 8), new T.MeshBasicMaterial({ color: col('#ffd79a') }), -1.15, 6.72, 0, { c: false, v: false });
+  L.lampG = new T.Sprite(new T.SpriteMaterial({ map: tGlow, color: col('#ffbf6a'), transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false })); L.lampG.position.set(-1.15, 6.6, 0); L.lampG.scale.setScalar(4.5); lamp.add(L.lampG);
+  L.burrowC = { x: BX, z: BZ, r: 2.2, h: -1 }; land.circ.push(L.burrowC, { x: BX - 3.3, z: BZ + 2, r: .3, h: -1 }, { x: BX + 3.5, z: BZ + 1.6, r: .3, h: -1 });
+  L.burrowT = { x: BX, z: BZ + 2.7, y: 0, r: 1.15, to: 'club', go: () => { if (clubOpen()) startTube('club', 'land'); } }; land.trig.push(L.burrowT);
+  const lt = land.tick; let lf = 0;
+  land.tick = (dt, t) => { lt(dt, t); const o = clubOpen(); if (b.visible !== o) { b.visible = o; for (const c of land.circ.slice(-3)) c.h = o ? 3 : -1; } if (o) { lf -= dt; if (lf < 0) { lf = rnd(.05, 2.4); L.lampG.material.opacity = Math.random() < .2 ? .2 : .55; } } F.tick(dt, t); };
+}
+
+/* --- the club --- */
+const club = mkZone('club', { b: [-16, 16, -14, 14], sky: '#0b0614', fog: [16, 58], hemi: ['#a77bff', '#1d0b2e', .55], sun: ['#ff6fd8', .38] });
+const C = { girls: [], beams: [], crowdN: 0 };
+{ const g = club.g, NEON = ['#ff4fd8', '#4fd8ff', '#9b6bff', '#ff4fd8', '#59f0b0'];
+  add(g, new T.PlaneGeometry(34, 30), MT(tex(256, 256, (c, w, h) => { c.fillStyle = '#17121f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a2138'; c.lineWidth = 3; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32, h); c.stroke(); c.beginPath(); c.moveTo(0, i * 32); c.lineTo(w, i * 32); c.stroke(); } }, 8, 7)), 0, 0, 0, { r: [-PI / 2, 0, 0], c: false });
+  const wall = M('#1c1528'); for (const s of [-1, 1]) { add(g, box(34, 11, .4), wall, 0, 5.5, s * 14.4, { c: false }); add(g, box(.4, 11, 30), wall, s * 16.4, 5.5, 0, { c: false }); }
+  for (let i = 0; i < 6; i++) add(g, box(.12, .12, 29), new T.MeshBasicMaterial({ color: col(NEON[i % 3]) }), i % 2 ? 16.1 : -16.1, 1.2 + (i >> 1) * 3.4, 0, { c: false, v: false });
+  // stage, DJ, speakers, truss
+  add(g, box(14, .5, 5), M('#24182f'), 0, .25, -11.8);
+  const booth = add(g, box(5, 1.4, 1.3), [M('#2b2036'), M('#2b2036'), M('#3a2c48'), M('#2b2036'), new T.MeshBasicMaterial({ map: tSign(['DJ PIGGY'], '#14061f', '#4fd8ff') }), M('#2b2036')], 0, 1.2, -10.4);
+  for (const s of [-1, 1]) add(g, cyl(.45, .45, .08, 20), shiny('#111'), s * 1.3, 1.95, -10.5);
+  C.dj = pig(g, { body: SKIN.white, patch: SKIN.black, head: SKIN.black, acc: 'phones', s: 1.05 }); C.dj.g.position.set(0, .5, -11.8);
+  for (let x = -2.4; x <= 2.4; x += 1.2) solid(club, x, -10.4, .7, 3);
+  for (const s of [-1, 1]) { const sp = grp(g, s * 8, 0, -12); add(sp, box(2.6, 6.4, 2.2), shiny('#0d0d12', { shininess: 30 }), 0, 3.2, 0); for (const [y, r] of [[1.2, .85], [3.2, .85], [5.2, .5]]) { add(sp, cyl(r, r, .1, 24), shiny('#26262e'), 0, y, 1.12, { r: [PI / 2, 0, 0] }); add(sp, cyl(r * .35, r * .35, .14, 16), shiny('#3a3a44'), 0, y, 1.14, { r: [PI / 2, 0, 0] }); } solid(club, s * 8, -12, 1.6, 7); }
+  add(g, box(30, .35, .35), shiny('#55555e'), 0, 8.3, -8); add(g, box(30, .35, .35), shiny('#55555e'), 0, 8.3, 4);
+  for (let i = 0; i < 8; i++) { const x = -10.5 + i * 3, z = i % 2 ? 4 : -8, b = grp(g, x, 8.1, z), c = NEON[i % NEON.length];
+    const geo = new T.ConeGeometry(1.5, 12, 20, 1, true); geo.translate(0, -6, 0);
+    add(b, geo, new T.MeshBasicMaterial({ color: col(c), transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), 0, 0, 0, { c: false, v: false });
+    add(b, cyl(.3, .4, .5, 12), shiny('#222'), 0, -.1, 0);
+    const pool = add(g, new T.CircleGeometry(1.9, 24), new T.MeshBasicMaterial({ color: col(c), map: tGlow, transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false }), x, .03, z, { r: [-PI / 2, 0, 0], c: false, v: false });
+    C.beams.push({ b, pool, x, z, ph: i * 1.7, sp: .5 + (i % 3) * .2 }); }
+  // dance floor
+  const TC = ['#ff4fd8', '#4fd8ff', '#9b6bff', '#2b1a3d'];
+  C.tiles = inst(g, box(1.92, .05, 1.92), new T.MeshBasicMaterial(), 40, (i, d) => { d.position.set(-7 + (i % 8) * 2, .03, -8 + (i / 8 | 0) * 2); return TC[i % 4]; }, { v: false });
+  // the crowd: one instanced pig, many bodies
+  const spots = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) spots.push([-7 + c * 2.8 + (r % 2) * 1.2 + rnd(-.4, .4), -8.3 + r * 1.55 + rnd(-.3, .3)]);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) spots.push([s * rnd(8, 9.6), -3.2 + i * 1.9]);
+  const N = spots.length; C.crowdN = N; const PAL = [[SKIN.cream, SKIN.ginger], [SKIN.white, SKIN.black], [SKIN.gold, SKIN.gold], [SKIN.white, SKIN.brown], [SKIN.grey, SKIN.white], [SKIN.choc, SKIN.cream], [SKIN.ginger, SKIN.white], [SKIN.black, SKIN.black]];
+  const parts = [[sph(1, 14, 10), 0, [0, .6, -.1], [.66, .55, 1.08]], [sph(1, 12, 8), 1, [0, .74, -.5], [.62, .46, .66]], [sph(1, 14, 10), 1, [0, .8, .95], [.46, .42, .58]], [sph(1, 8, 6), '#d98f86', [.3, 1.14, .85], [.2, .05, .17]], [sph(1, 8, 6), '#d98f86', [-.3, 1.14, .85], [.2, .05, .17]], [sph(.1, 10, 8), '#0c0a0c', [.36, .9, 1.17], [1, 1, 1]], [sph(.1, 10, 8), '#0c0a0c', [-.36, .9, 1.17], [1, 1, 1]], [box(.86, .2, .08), '#08080c', [0, .92, 1.42], [1, 1, 1]]];
+  C.crowd = spots.map(([x, z], i) => ({ x, z, h: Math.atan2(-x * .6, -11 - z), pal: PAL[i % PAL.length], shades: i % 3 === 0, ph: rnd(0, 6), hop: 0, k: rnd(.7, 1.2) }));
+  C.parts = parts.map(([geo, c, p, s], j) => { const m = new T.InstancedMesh(geo, new T.MeshLambertMaterial(), N); m.frustumCulled = false; m.castShadow = j < 3; m.receiveShadow = true; m.userData.L = new T.Matrix4().compose(V(...p), new T.Quaternion(), V(...s)); for (let i = 0; i < N; i++) m.setColorAt(i, col(typeof c === 'string' ? c : C.crowd[i].pal[c])); g.add(m); return m; });
+  for (const q of C.crowd) solid(club, q.x, q.z, .85, 2);
+  // the bar
+  const bx = -12.4; add(g, box(1.5, 1.05, 9), M('#3a2347'), bx, .52, 1.5); add(g, box(1.8, .12, 9.4), shiny('#c9a0ff', { shininess: 120 }), bx, 1.1, 1.5); add(g, box(.1, .1, 9.2), new T.MeshBasicMaterial({ color: col('#ff4fd8') }), bx + .78, .15, 1.5, { c: false, v: false });
+  for (let z = -2.6; z <= 5.6; z += 1.35) solid(club, bx, z, .85, 2);
+  add(g, box(.8, .14, 8), M('#2b1a36'), -15.6, 2.6, 1.5); add(g, box(.8, .14, 8), M('#2b1a36'), -15.6, 3.8, 1.5);
+  for (let i = 0; i < 18; i++) { const y = i < 9 ? 2.67 : 3.87, z = -2 + (i % 9) * .95; add(g, cyl(.16, .16, .62, 10), new T.MeshBasicMaterial({ color: col(pick(['#59f0b0', '#ff4fd8', '#ffd23e', '#4fd8ff', '#a9d94a'])), transparent: true, opacity: .8 }), -15.6, y + .31, z, { c: false }); }
+  add(g, new T.PlaneGeometry(5, 2.5), new T.MeshBasicMaterial({ map: tSign(['BAR'], '#14061f', '#ff4fd8') }), -16.15, 6, 1.5, { r: [0, PI / 2, 0], c: false, v: false });
+  C.tender = pig(g, { body: SKIN.choc, patch: SKIN.cream, head: SKIN.choc, acc: 'bow', s: 1.1 }); C.tender.g.position.set(-14.2, 0, 1.5); C.tender.g.rotation.y = PI / 2;
+  C.glass = grp(g, bx + .75, 1.16, 1.5); C.glass.visible = false; add(C.glass, new T.ConeGeometry(.32, .38, 16, 1, true).rotateX(PI), glass('#e9fbff', .45), 0, .55, 0); add(C.glass, new T.ConeGeometry(.28, .32, 16).rotateX(PI), new T.MeshBasicMaterial({ color: col('#b6f08a'), transparent: true, opacity: .85 }), 0, .56, 0, { c: false }); add(C.glass, cyl(.025, .025, .36, 6), glass('#e9fbff', .6), 0, .18, 0); add(C.glass, cyl(.16, .16, .03, 14), glass('#e9fbff', .6), 0, .01, 0); slice(C.glass, .15, .22, .72, 0, { r: [0, 0, 1.2] });
+  club.spots.push({ x: -10.6, z: 1.5, r: 1.8, label: 'Order a drink', go: () => act('drink', 2.6, { to: [-10.45, 1.5], h: -PI / 2, start: () => { C.glass.visible = true; C.glass.scale.setScalar(1); say('Bartender: ' + pick(['One cucumber martini. Extra cucumber.', 'Pellet sour, coming up.', 'Hay-neken. Cold one.']), 2.4); }, tick: (dt, a) => { G.nod = -.25; a.k = (a.k || 0) - dt; if (a.k < 0) { a.k = .3; sfx.sip(); G.chew = .15; need.water = Math.min(100, need.water + 2); need.pee = Math.min(100, need.pee + 3); } }, end: () => { C.glass.visible = false; S.drinks = (S.drinks || 0) + 1; cquest('drink'); const n = S.drinks; if (n >= 3) S.drunk = Math.min(70, Math.max(S.drunk || 0, 45) + (n - 3) * 10); say(n === 1 ? 'Smooth. I am a sophisticated pig.' : n === 2 ? 'Another one. For my health.' : n === 3 ? 'I am... I am fine. Who moved the floor.' : pick(['I love you. I love everyone here.', 'Tell the DJ I said hi. HI DJ.', 'One more and I am going to call my ex. I do not have an ex.']), 3.5); } }) });
+  // the devil's lettuce lounge
+  const lx = 11.2, lz = 4.2, purple = M('#5b2a86'), plush = M('#7a3cab');
+  add(g, box(2, .7, 5), purple, lx + 2.6, .35, lz); add(g, box(.7, 1.6, 5), plush, lx + 3.35, .8, lz); for (const s of [-1, 1]) add(g, box(2, 1.1, .6), plush, lx + 2.6, .55, lz + s * 2.6);
+  for (let z = -2; z <= 2; z += 1.3) solid(club, lx + 2.8, lz + z, 1.1, 2);
+  add(g, cyl(1.1, 1.1, .14, 24), shiny('#251530'), lx, .95, lz); add(g, cyl(.15, .3, .9, 10), shiny('#251530'), lx, .45, lz); solid(club, lx, lz, 1.05, 2);
+  const dl = lettuce(g, lx - .1, 1, lz - .1, .75); dl.traverse(o => { if (o.material) o.material = M(pick(['#7f4fe0', '#59c94b', '#9a63ff']), { side: T.DoubleSide, emissive: col('#2a0a50') }); });
+  const jt = grp(g, lx + .2, 1.07, lz + .55, .4); add(jt, cyl(.06, .05, .7, 8), M('#cfe7b0'), 0, 0, 0, { r: [0, 0, PI / 2] }); add(jt, sph(.065, 8, 6), new T.MeshBasicMaterial({ color: col('#ff7a2a') }), .36, 0, 0, { c: false });
+  add(g, new T.PlaneGeometry(6, 2.2), new T.MeshBasicMaterial({ map: tSign(["DEVIL'S LETTUCE"], '#0a1a0e', '#59f0b0') }), 16.15, 5.6, lz, { r: [0, -PI / 2, 0], c: false, v: false });
+  C.smokeAt = V(lx + .5, 1.2, lz + .55);
+  club.spots.push({ x: lx - 2.3, z: lz, r: 1.9, label: "Smoke the devil's lettuce", go: () => act('smoke', 3.6, { to: [lx - 2.5, lz], h: PI / 2, start: () => say(pick(['Just a little. For science.', 'My doctor said greens are good for me.']), 2.4), tick: (dt, a) => { G.nod = .1; a.k = (a.k || .5) - dt; if (a.k < 0) { a.k = .55; hiss(.5, 700, .06, 0, .7); burst(V(G.p.x + 1.4, 1.2, G.p.z), 6, ['#cfc6d8', '#b8a6cc', '#e6def0'], { sp: .9, up: 1.2, g: -1.6, s: .3, life: 2.4, floor: -9 }); G.happy = .3; } }, end: () => { for (let i = 0; i < 4; i++) tone(260, 180, .12, .12, 'triangle', i * .16); cquest('lettuce'); S.fried = 40; say(pick(['Whoa. The floor is breathing. Hi floor.', 'I can hear colours. Pink sounds like cucumber.', 'I am so hungry I could eat the whole hay bale. And the cage.']), 4.5); G.wig = 1; } }) });
+  // three girls on the dance floor
+  const LOOK = [{ name: 'Penny', body: SKIN.cream, patch: SKIN.ginger, head: SKIN.ginger, acc: 'bow', hi: ['Hey cutie. Nice fur.', 'You come here often? I come here always.'] },
+    { name: 'Clover', body: SKIN.white, patch: SKIN.black, head: SKIN.black, acc: 'flower', hi: ['I only dance with pigs who poop with confidence.', 'Is that a cucumber in your pocket? We do not have pockets.'] },
+    { name: 'Biscuit', body: SKIN.gold, patch: SKIN.gold, head: SKIN.gold, acc: 'tuftshades', hi: ['Biscuit. Like the snack. Do not eat me.', 'You are King Greg? Prove it.'] }];
+  LOOK.forEach((k, i) => { const p = V([-4, 0, 4][i], 0, [-1, -2.2, -1][i]), o = pig(g, k); o.g.position.copy(p); const q = { ...k, o, p, h: 0, i, c: { x: p.x, z: p.z, r: .9, h: 2 } }; club.circ.push(q.c); C.girls.push(q);
+    club.spots.push({ x: p.x, z: p.z + 1.6, r: 1.2, get off() { return save.gf === i; }, get label() { return save.gf >= 0 ? 'Say hi' : 'Dance with ' + k.name; }, go: () => startDance(i) }); });
+  // the way out
+  tubeMouth(g, 0, 13.9, PI, '#ff4fd8'); add(g, box(3.8, 1.8, .14), new T.MeshBasicMaterial({ map: tSign(['Gregland', '(fresh air)'], '#14061f', '#59f0b0') }), 0, 4.2, 13.95, { r: [0, PI, 0], c: false });
+  club.trig.push({ x: 0, z: 13.2, y: 0, r: 1.15, to: 'land', go: () => startTube('land', 'club') });
+  const mm = new T.Matrix4(), mq = new T.Quaternion(), mp = V(), ms = V(1, 1, 1), me = new T.Euler();
+  club.tick = (dt, t) => {
+    const b = beatAt(t), bi = t * BEAT | 0;
+    for (let i = 0; i < 40; i++) C.tiles.setColorAt(i, col(TC[(i + bi + (i >> 3)) % 4])); C.tiles.instanceColor.needsUpdate = true;
+    for (const q of C.beams) { q.b.rotation.set(Math.sin(t * q.sp + q.ph) * .55, 0, Math.cos(t * q.sp * 1.3 + q.ph) * .55); const d = V(0, -1, 0).applyEuler(q.b.rotation), k = 8.1 / -d.y; q.pool.position.set(q.x + d.x * k, .03, q.z + d.z * k); }
+    glow.position.set(Math.sin(t * .7) * 5, 5, -4); glow.color.setHSL(.83 + Math.sin(t * .5) * .12, 1, .55); glow.intensity = 1.5 + b * .6;
+    C.crowd.forEach((q, i) => { q.hop -= dt; if (q.hop < -rnd(2, 9)) q.hop = .45; const hy = q.hop > 0 ? Math.sin((.45 - q.hop) / .45 * PI) * .9 : 0, y = Math.abs(Math.sin(t * PI * BEAT + q.ph)) * .3 * q.k + hy;
+      mq.setFromEuler(me.set(0, q.h + Math.sin(t * 1.3 + q.ph) * .3, Math.sin(t * PI * BEAT * .5 + q.ph) * .1)); mp.set(q.x, y, q.z); mm.compose(mp, mq, ms);
+      C.parts.forEach((m, j) => { if (j === 7 && !q.shades) { D.scale.setScalar(0); D.updateMatrix(); m.setMatrixAt(i, D.matrix); return; } D.matrix.multiplyMatrices(mm, m.userData.L); m.setMatrixAt(i, D.matrix); }); });
+    for (const m of C.parts) m.instanceMatrix.needsUpdate = true;
+    groove(C.dj, t, 1.2); C.dj.h.rotation.y = Math.sin(t * 2) * .3; groove(C.tender, t, .4, 1);
+    for (const q of C.girls) { if (!q.o.g.visible) continue; const dx = G.p.x - q.p.x, dz = G.p.z - q.p.z, d = Math.hypot(dx, dz); const dancing = S.mode === 'dance' && S.gi === q.i;
+      groove(q.o, t, dancing ? (inp.hold ? 1.4 : .7) : .55, q.i); q.h = turn(q.h, d < 6 ? Math.atan2(dx, dz) : 0, 4, dt); if (dancing && inp.hold) q.h += Math.sin(t * 2) * .3; q.o.g.rotation.y = q.h;
+      if (d < 3.2 && !q.greeted && S.mode === 'walk') { q.greeted = true; say(q.name + ': ' + (save.gf >= 0 ? pick(['Aren\'t you ' + C.girls[save.gf].name + '\'s man? Go home, Greg.', 'Taken pigs do not dance with me.']) : pick(q.hi)), 3.4); } if (d > 5.5) q.greeted = false; }
+    C.st = (C.st || 0) - dt; if (C.st < 0) { C.st = .35; burst(C.smokeAt, 1, ['#cfc6d8', '#b8a6cc'], { sp: .2, up: .6, g: -.8, s: .18, life: 2.5, floor: -9 }); }
+  };
+}
+
+/* --- dance, then home --- */
+function startDance(i) { const q = C.girls[i]; if (save.gf >= 0) { say(q.name + ': ' + pick(['You have a girlfriend, Greg.', 'Go home to ' + C.girls[save.gf].name + ', Greg.']), 3); return; }
+  S.mode = 'dance'; S.gi = i; S.dm = 0; S.at = [q.p.x, q.p.z + 1.75]; G.sp = 0; say(S.danced ? q.name + ': ' + pick(['Show me what you got.', 'This is my song.']) : 'Hold DANCE. Do not stop. Do not overthink it.', 3.2); S.danced = 1; }
+function mixPups(i) { const k = C.girls[i]; return [[k.body, SKIN.brown], [SKIN.white, k.patch], [k.patch, SKIN.black]]; }
+let fading = false;
+const fade = (on, txt = '') => { $('fade').classList.toggle('on', on); const p = $('fadet'); p.textContent = txt; p.classList.toggle('on', !!txt); };
+function goHome(i) {
+  if (fading) return; fading = true; const q = C.girls[i]; S.mode = 'gohome'; gauge(null); inp.hold = false; G.happy = 2; say(q.name + ': Wanna get out of here?', 2.6);
+  burst(V(q.p.x, 2, q.p.z), 30, ['#ff4f9e', '#ff9cc8', '#ffffff'], { sp: 3, up: 5, s: .16, life: 1.6 });
+  setTimeout(() => fade(true), 1500); setTimeout(() => fade(true, 'Later that night...'), 2500);
+  setTimeout(() => { save.gf = i; save.home = 'house'; save.pups = mixPups(i); store(); F.setup(); cquest('girl'); enter('house', 1.5, 2.5, -PI / 2 - .3); S.mode = 'walk'; G.ground = true; count(); fade(false); fading = false;
+    say(q.name + ': Welcome home, Greg. I have a little surprise.', 3.2); F.popIn(1800); }, 5200);
+}
+
+/* --- her house --- */
+const house = mkZone('house', { b: [-11, 11, -8, 8], sky: '#f4dbe9', fog: [40, 110], hemi: ['#fff2fa', '#c98fb6', .7], sun: ['#fff0f6', .85] });
+{ const g = house.g;
+  add(g, new T.PlaneGeometry(24, 18), MT(tex(256, 256, (c, w, h) => { c.fillStyle = '#e7bfd9'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { c.fillStyle = pick(['#efcde455', '#d9a8c955']); c.fillRect(rnd(0, w), rnd(0, h), 3, 3); } c.fillStyle = '#fff1f8'; c.fillRect(0, h / 2 - 5, w, 10); c.fillRect(w / 2 - 5, 0, 10, h); }, 6, 4.5)), 0, 0, 0, { r: [-PI / 2, 0, 0], c: false });
+  const lil = M('#c9a2d8'); for (const s of [-1, 1]) { add(g, box(22.4, 2.2, .18), lil, 0, 1.1, s * 8.15, { c: false }); add(g, box(.18, 2.2, 16.4), lil, s * 11.15, 1.1, 0, { c: false }); }
+  for (const [w, x, z, ry] of [[70, 0, -18, 0], [70, 26, 0, -PI / 2], [70, -26, 0, PI / 2], [70, 0, 26, PI]]) add(g, new T.PlaneGeometry(w, 40), M('#f3d3e4'), x, 10, z, { r: [0, ry, 0], c: false });
+  add(g, new T.PlaneGeometry(70, 70), M('#a77b8f'), 0, -6, 0, { r: [-PI / 2, 0, 0], c: false });
+  // her bed, back centre
+  add(g, cyl(2.3, 2.4, .5, 32), M('#ff9cc8'), 0, .25, -5.4); add(g, tor(2.25, .5, 10, 36), M('#ff7ab3'), 0, .55, -5.4, { r: [PI / 2, 0, 0] }); solid(house, 0, -5.4, 2.6, 1.2);
+  F_sign = add(g, box(4.4, 2, .14), M('#ffffff'), 0, 4.1, -8.2);
+  // hay pile and water bottle
+  add(g, sph(2, 20, 12), MT(tHay), -7.6, -.4, -4.8, { s: [1, .55, 1] }); inst(g, box(1.4, .04, .05), new T.MeshLambertMaterial(), 90, (i, d) => { const a = rnd(0, 7), r = Math.sqrt(Math.random()) * 1.7; d.position.set(-7.6 + Math.cos(a) * r, .55 + (1.8 - r) * .2, -4.8 + Math.sin(a) * r); d.rotation.set(rnd(-.3, .3), rnd(0, 6), rnd(-.3, .3)); return pick(['#b9c46b', '#9cab4d', '#d3d48d']); }); solid(house, -7.6, -4.8, 1.8, 1.4);
+  const wx = 6.5, wb = grp(g, wx, 0, -7.95); add(wb, cyl(.85, .85, 2.7, 24), glass('#f7d6ea', .45), 0, 4.1, 0); add(wb, cyl(.78, .78, 2.1, 24), glass('#7cc4ee', .5), 0, 3.85, 0); add(wb, cyl(.5, .85, .35, 24), shiny('#ff7ab3'), 0, 2.6, 0); add(wb, cyl(.09, .09, 1.5, 10), shiny('#c9ced6'), 0, 1.75, .3, { r: [-.4, 0, 0] }); add(wb, sph(.1), shiny('#eef1f5'), 0, 1.06, .6);
+  house.spots.push({ x: -7.6, z: -2.4, r: 2.4, label: 'Eat hay', go: () => eat('hay', V(-7.6, 0, -4.8), 1.8, ['#b9c46b', '#9cab4d'], ['Her hay is better than my hay. Do not tell my hay.', 'Shared hay. This is commitment.']) },
+    { x: wx, z: -6.6, r: 2, label: 'Drink', go: () => act('drink', 2.4, { to: [wx, -6.95], h: PI, tick: (dt, a) => { G.nod = -.5; a.k = (a.k || 0) - dt; if (a.k < 0) { a.k = .17; sfx.sip(); G.chew = .1; need.water = Math.min(100, need.water + 3.6); need.pee = Math.min(100, need.pee + 3.6); } }, end: () => say(pick(['Our bottle. We share everything now.', 'Clink clink. Domestic bliss.'])) }) });
+  // little garland of hearts
+  for (let i = 0; i < 14; i++) add(g, sph(.16, 8, 6), M(i % 2 ? '#ff4f9e' : '#ffffff'), -10 + i * 1.55, 2.7 - Math.abs(Math.sin(i * .7)) * .3, -8.05, { s: [1, 1, .4], c: false });
+  // tunnels: Gregland on the left wall, the old cage on the right
+  tubeMouth(g, -10.95, 2.5, PI / 2, '#ff6b4a'); add(g, box(.12, 1.7, 3.4), MT(tSign(['Gregland', 'kids love it'])), -11.0, 5.2, 2.5);
+  tubeMouth(g, 10.95, 2.5, -PI / 2, '#9b6bff'); add(g, box(.12, 1.7, 3.4), MT(tSign(['Old cage', '(bachelor pad)'])), 11.0, 5.2, 2.5);
+  for (const s of [-1, 1]) for (const q of [-1, 1]) solid(house, s * 10.7, 2.5 + q * 1.9, .35);
+  house.trig.push({ x: -10.2, z: 2.5, y: 0, r: 1.15, to: 'land', go: () => startTube('land', 'house') }, { x: 10.2, z: 2.5, y: 0, r: 1.15, to: 'cage', go: () => startTube('cage', 'house') });
+  house.tick = (dt, t) => F.tick(dt, t);
+}
+var F_sign;
+
+/* --- the family: girlfriend at home, pups at home and in Gregland --- */
+const F = { gf: null, pups: [], built: -1 };
+F.setup = () => {
+  if (save.gf < 0) return; for (const q of C.girls) { const away = q.i === save.gf; q.o.g.visible = !away; q.c.h = away ? -1 : 2; }
+  if (F.built === save.gf) return; F.built = save.gf; const k = C.girls[save.gf];
+  if (F.gf) F.gf.o.g.parent.remove(F.gf.o.g); F.gf = { o: pig(house.g, k), p: V(-3, 0, -1), h: 0, tt: 0, tgt: V(-3, 0, -1), name: k.name };
+  F_sign.material = MT(tSign(['Greg + ' + k.name], '#fff1f8', '#d43a86'));
+  for (const q of F.pups) if (q.o.g.parent) q.o.g.parent.remove(q.o.g);
+  F.pups = save.pups.map(([b, p], i) => ({ o: pig(house.g, { body: b, patch: p, head: i === 1 ? p : b, s: .5 }), p: V(-1 + i * 1.3, 0, 1), h: 0, tt: 0, tgt: V(), y: 0, vy: 0, i }));
+  house.spots.push({ get x() { return F.gf.p.x; }, get z() { return F.gf.p.z; }, r: 1.8, label: 'Nuzzle ' + k.name, go: () => { G.happy = 2; G.squash = .4; sfx.purr(); burst(V(F.gf.p.x, 1.8, F.gf.p.z), 18, ['#ff4f9e', '#ff9cc8'], { sp: 2, up: 3, s: .15, life: 1.4 }); say(k.name + ': ' + pick(['Love you, Greg.', 'You smell like hay and confidence.', 'The kids get your popcorn. Lord help us.']), 3); } });
+};
+F.place = () => { const z = zone.id; for (const q of F.pups) { const want = z === 'house' || z === 'land' ? zone.g : null; if (q.o.g.parent !== want) { if (q.o.g.parent) q.o.g.parent.remove(q.o.g); if (want) { want.add(q.o.g); q.p.set(G.p.x + rnd(-2, 2), 0, G.p.z + rnd(-2, 2)); collide(q.p, .4); } } } };
+F.popIn = ms => { for (const q of F.pups) q.o.g.visible = false; setTimeout(() => F.pups.forEach((q, i) => setTimeout(() => { q.o.g.visible = true; q.vy = 5; sfx.pop(); burst(V(q.p.x, .8, q.p.z), 16, ['#ff9cc8', '#ffffff', '#ffd23e'], { sp: 2.5, up: 4, s: .12, life: 1.2 }); if (i === 2) { say('Surprise! Three pups. You are a dad, Greg.', 4); toast('New', 'Greg is a dad'); setTimeout(() => say('I have... children? I need to sit down. On a cucumber.', 4), 4200); } }, i * 450)), ms); };
+F.tick = (dt, t) => {
+  if (save.gf < 0) return; const z = zone.id;
+  if (z === 'house' && F.gf) { const q = F.gf, d = Math.hypot(G.p.x - q.p.x, G.p.z - q.p.z); q.tt -= dt; if (q.tt < 0) { q.tt = rnd(3, 7); q.tgt.set(rnd(-8, 8), 0, rnd(-5, 6)); }
+    if (d < 3.4) { q.h = turn(q.h, Math.atan2(G.p.x - q.p.x, G.p.z - q.p.z), 5, dt); stroll(q, q.p.x, q.p.z, dt); groove(q.o, t, .15); } else { stroll(q, q.tgt.x, q.tgt.z, dt, 2.2); collide(q.p, .8); q.o.b.position.y = 0; } }
+  for (const q of F.pups) { if (q.o.g.parent !== zone.g) continue; q.tt -= dt;
+    if (q.tt < 0) { q.tt = rnd(2.5, 6); const r = Math.random(); if (z === 'land' && r < .3) q.tgt.copy(L.pea.p); else if (z === 'land' && r < .55) q.tgt.set(9.5 + rnd(-1, 1), 0, 5.5 + rnd(-1, 1)); else if (z === 'house' && r < .5 && F.gf) q.tgt.set(F.gf.p.x + rnd(-1.5, 1.5), 0, F.gf.p.z + rnd(-1.5, 1.5)); else q.tgt.set(G.p.x + rnd(-2.6, 2.6), 0, G.p.z + rnd(-2.6, 2.6)); if (Math.random() < .3) q.vy = 4.5; }
+    stroll(q, q.tgt.x, q.tgt.z, dt, 3.8); collide(q.p, .4);
+    const onTramp = z === 'land' && Math.hypot(q.p.x - 9.5, q.p.z - 5.5) < 2;
+    q.vy -= 22 * dt; q.y += q.vy * dt; const fl = onTramp ? .6 : 0; if (q.y < fl) { q.y = fl; q.vy = onTramp ? 9 + rnd(0, 3) : 0; if (onTramp) sfx.boing(1.6); }
+    q.o.g.position.y = q.y;
+    if (z === 'land') { const e = L.pea, dx = e.p.x - q.p.x, dz = e.p.z - q.p.z, d = Math.hypot(dx, dz); if (d < 1.3 && d > .01) { e.v.x += dx / d * 4; e.v.z += dz / d * 4; } } }
+};
+
+/* --- fried and drunk --- */
+const redEyes = eyes.map(y => { const m = add(y, sph(.122, 14, 10), M('#d2453f'), 0, 0, -.02, { c: false }); m.visible = false; return m; });
+let vibeOn = false, hicT = 3, puffT = 0;
+function vibe(dt, t) {
+  S.fried = Math.max(0, (S.fried || 0) - dt); S.drunk = Math.max(0, (S.drunk || 0) - dt);
+  const f = clamp(S.fried / 4, 0, 1), d = clamp(S.drunk / 4, 0, 1), cs = cv.style;
+  if (f > 0 || d > 0) {
+    vibeOn = true; const bl = f * (.8 + .6 * Math.sin(t * 1.3)) + d * 1.7;
+    cs.filter = (f > 0 ? `hue-rotate(${Math.round((Math.sin(t * .6) * .5 + .5) * 140 * f)}deg) saturate(${(1 + f * .9).toFixed(2)}) ` : '') + `blur(${Math.max(.01, bl).toFixed(2)}px)`;
+    $('trip').style.opacity = Math.max(f * .85, d * .55).toFixed(2);
+    cam.fov = cam.userData.fov + Math.sin(t * 1.1) * 7 * f + Math.sin(t * .8) * 3 * d; cam.updateProjectionMatrix();
+    for (const e of eyes) e.scale.y = Math.min(e.scale.y, .42); for (const r of redEyes) r.visible = f > 0;
+    if (f > 0) { head.rotation.z += Math.sin(t * 1.2) * .2 * f; puffT -= dt; if (puffT < 0) { puffT = rnd(2, 4); burst(head.localToWorld(V(0, .1, .6)), 4, ['#cfc6d8', '#e6def0'], { sp: .5, up: .8, g: -1.4, s: .22, life: 2, floor: -9 }); } }
+    if (d > 0) { tilt.rotation.z += Math.sin(t * 1.9) * .14 * d; hicT -= dt; if (hicT < 0) { hicT = rnd(3, 7); tone(320, 620, .09, .16, 'triangle'); G.squash = .5; if (G.ground && S.mode === 'walk') G.vy = 3; if (Math.random() < .4) say(pick(['*hic*', 'Hic. Excuse me.', 'I am not drunk. I am a guinea pig.']), 1.6); } }
+  } else if (vibeOn) { vibeOn = false; cs.filter = ''; $('trip').style.opacity = 0; cam.fov = cam.userData.fov; cam.updateProjectionMatrix(); for (const r of redEyes) r.visible = false; }
+}
+
 /* ---------- actions ---------- */
 let A = null, ctx = null, busyPee = 0, pud = null, snap = true, poopT = 0;
 function act(name, dur, o) { A = { name, dur, t: 0, ...o }; S.mode = 'act'; G.sp = 0; if (o.start) o.start(); }
@@ -513,12 +732,12 @@ function update(dt) {
   let mag = Math.min(1, Math.hypot(inp.x, inp.y)); if (mag < .12) mag = 0; if (mag) { moved += dt; if (moved > 2.5) $('hint').style.opacity = 0; }
   poopT -= dt; emptyT -= dt; wc -= dt; freeT -= dt; const fs = Math.sin(yaw), fc = Math.cos(yaw), mx = fs * inp.y - fc * inp.x, mz = fc * inp.y + fs * inp.x;
   let nod = 0, legs = 0, dist = portrait ? 8.4 : 7; const m = S.mode; greg.rotation.set(0, G.h, 0); tilt.rotation.set(0, 0, 0); tilt.position.set(0, 0, 0); greg.visible = true; ctx = null; let label = null;
-  if (m !== 'title') { if ((S.age = (S.age || 0) + dt) > 14) $('hint').style.opacity = 0; need.belly = Math.max(0, need.belly - dt * .35); need.water = Math.max(0, need.water - dt * .3); }
+  if (m !== 'title') { if ((S.age = (S.age || 0) + dt) > 14) $('hint').style.opacity = 0; need.belly = Math.max(0, need.belly - dt * (S.fried > 0 ? 1.1 : .35)); need.water = Math.max(0, need.water - dt * .3); }
   if (busyPee > 0 && m !== 'title') { busyPee -= dt; G.happy = .3; G.squash = .45; need.pee = Math.max(0, need.pee - dt * 34); mag = 0; if (Math.random() < dt * 18) sfx.pee(); burst(butt().setY(G.p.y + .25), 1, ['#ffe04a', '#f5c518'], { sp: .6, up: 1, s: .07, life: .4, floor: G.p.y }); if (pud) pud.scale.setScalar(damp(pud.scale.x, 1.15, 1.6, dt)); if (busyPee <= 0) { quest('pee'); say(pick(['This is mine now.', 'Ahhhhhhhhhh.', 'I have improved the area.'])); pud = null; } }
   if (m === 'title') { G.h = 0; G.p.set(0, 0, 2); greg.rotation.y = G.h + Math.sin(t * .5) * .25; if (Math.sin(t * .9) > .8) G.chew = .2; greg.position.copy(G.p); }
   else if (m === 'walk') {
-    const want = mag * 6.6; if (mag) { G.h = turn(G.h, Math.atan2(mx, mz), 11, dt); if (freeT < 0) { const d = G.h - yaw; yaw += Math.sin(d) * dt * 1.5 * mag; } idle = 0; } else idle += dt; G.sp = damp(G.sp, want, 8, dt); legs = G.sp;
-    G.p.x += Math.sin(G.h) * G.sp * dt; G.p.z += Math.cos(G.h) * G.sp * dt; collide(G.p, .75); G.vy -= 24 * dt; G.p.y += G.vy * dt; let gr = groundAt(G.p.x, G.p.z, G.p.y); const tr = zone === land && Math.hypot(G.p.x - 9.5, G.p.z - 5.5) < 2.3 && G.p.y < .75;
+    const want = mag * 6.6 * (S.fried > 0 ? .6 : 1); if (mag) { G.h = turn(G.h, Math.atan2(mx, mz), 11, dt); if (freeT < 0) { const d = G.h - yaw; yaw += Math.sin(d) * dt * 1.5 * mag; } idle = 0; } else idle += dt; G.sp = damp(G.sp, want, 8, dt); legs = G.sp;
+    G.p.x += Math.sin(G.h) * G.sp * dt; G.p.z += Math.cos(G.h) * G.sp * dt; if (S.drunk > 0) { const dk = clamp(S.drunk / 4, 0, 1); G.h += Math.sin(t * 1.7) * dt * 1.3 * dk * (mag ? 1 : .3); G.p.x += Math.cos(G.h) * Math.sin(t * 1.1) * dt * 1.2 * dk; G.p.z -= Math.sin(G.h) * Math.sin(t * 1.1) * dt * 1.2 * dk; } collide(G.p, .75); G.vy -= 24 * dt; G.p.y += G.vy * dt; let gr = groundAt(G.p.x, G.p.z, G.p.y); const tr = zone === land && Math.hypot(G.p.x - 9.5, G.p.z - 5.5) < 2.3 && G.p.y < .75;
     if (G.p.y <= gr) { const fell = G.vy; G.p.y = gr; if (tr) { G.vy = clamp(Math.abs(fell) * .9 + 5.5, 8, 19.5); G.ground = false; G.squash = 1; L.tramp.position.y = .25; sfx.boing(.7 + G.vy / 22); } else { if (!G.ground) { G.squash = clamp(-fell / 14, .2, 1); sfx.step(); if (fell < -13) { say(pick(['I am fine. I am fluff.', 'Landed on my dignity.'])); need.poop > 12 && poop(); } } G.vy = 0; G.ground = true; G.spin = 0; } } else if (G.p.y > gr + .05) G.ground = false; if (zone === land) L.tramp.position.y = damp(L.tramp.position.y, .6, 12, dt);
     if (zone === land && G.p.y > 6.2 && Math.hypot(G.p.x - 9.5, G.p.z - 5.5) < 2.6 && !save.done.cloud) { quest('cloud'); say('Sky lettuce. The legends were true.', 3.5); burst(G.p.clone().setY(G.p.y + 1), 40, ['#b4e25a', '#fff'], { sp: 4, up: 4, s: .2 }); need.belly = Math.min(100, need.belly + 15); }
     greg.position.copy(G.p); if (!G.ground) { tilt.rotation.x = clamp(-G.vy * .05, -.5, .5); tilt.rotation.z = Math.sin(t * 26) * .16 * Math.min(1, G.wig * 2); if (G.spin) greg.rotation.y += G.spin * (8.6 - G.vy) / 17.2 * 2 * PI; }
@@ -533,7 +752,7 @@ function update(dt) {
   } else if (m === 'tube') {
     S.v = damp(S.v, 17, 1.2, dt); S.s += S.v * dt / run.len; S.a += inp.x * dt * 3.4; if (!mag) S.a = damp(S.a, Math.round(S.a / (2 * PI)) * 2 * PI, .5, dt); const f = frame(run, S.s), n = f.n.clone().multiplyScalar(Math.cos(S.a)).addScaledVector(f.s, -Math.sin(S.a)); G.p.copy(f.p).addScaledVector(n, -2.2); greg.position.copy(G.p); setFrame(f.t, n); legs = 12; tilt.rotation.z = inp.x * .18;
     for (const q of items) if (!q.hit && Math.abs(q.u - S.s) * run.len < 1.2) { const d = Math.atan2(Math.sin(q.a - S.a), Math.cos(q.a - S.a)); if (Math.abs(d) < .5) { q.hit = true; if (q.k === 'bun') { S.v = 5; sfx.boing(.7); say(pick(['Dust bunny! Pardon me.', 'That one is a cousin, I think.']), 2); G.gape = 1; for (let i = 0; i < 3; i++) { save.poops++; sfx.poop(); } burst(G.p, 8, ['#4a2a14'], { sp: 3, up: 3, s: .16, g: 3, floor: -99 }); } else { q.m.visible = false; S.got++; sfx.get(S.got); G.chew = .4; need.belly = Math.min(100, need.belly + 1.2); need.poop = Math.min(100, need.poop + 1.2); burst(G.p, 4, ['#a9d94a', '#eef7c2'], { sp: 2, up: 2, s: .12, g: 2, floor: -99 }); } } }
-    gauge(`Snacks: ${S.got}`, S.s); if (S.s > .985) { gauge(null); const c = S.to, got = S.got; if (c === 'land') { enter('land', 0, 25, PI, .6); fly(V(0, 0, 17.6), 2.4, .8, () => { quest('tunnel'); G.squash = 1; say(save.lit ? `Gregland! I ate ${got} snacks on the way.` : 'GREGLAND. It is real. Why is the tree so dark, though?', 5); }); } else { enter('cage', 11.6, 3.4, -PI / 2, .4); fly(V(7.6, 0, 3.4), 2, .7, () => { G.squash = 1; say(pick(['Home. Smells like me.', 'Nobody noticed I was gone. Act natural.']), 3); }); } S.mode = 'fly'; return; }
+    gauge(`Snacks: ${S.got}`, S.s); if (S.s > .985) { gauge(null); const c = S.to, got = S.got; if (c === 'land' && S.from === 'club') { enter('land', BX, BZ + 2.7, 0, .6); fly(V(BX, 0, BZ + 6.2), 2.2, .8, () => { G.squash = 1; say(pick(['Fresh air. Too fresh. Where are the lasers.', 'What a night. Is it still night?']), 3); }); } else if (c === 'club') { enter('club', 0, 13.2, PI, .6); fly(V(0, 0, 9.5), 2.2, .8, () => { G.squash = 1; count(); if (!save.club2) { save.club2 = 1; store(); toast("Tonight's list", 'Three things to do. Check the list.'); } say(pick(['So this is where the cool pigs go.', 'The bass. I can feel it in my beans.']), 3.5); }); } else if (c === 'house') { enter('house', -10.2, 2.5, PI / 2, .4); fly(V(-6.6, 0, 2.5), 2, .7, () => { G.squash = 1; say(F.gf ? F.gf.name + ': Hi honey, you are home.' : 'Home.', 3); }); } else if (c === 'land' && S.from === 'house') { enter('land', 0, 25, PI, .6); fly(V(0, 0, 17.6), 2.4, .8, () => { G.squash = 1; say('Kids! Gregland! Go play. Do not eat the slide.', 3.5); }); } else if (c === 'land') { enter('land', 0, 25, PI, .6); fly(V(0, 0, 17.6), 2.4, .8, () => { quest('tunnel'); G.squash = 1; say(save.lit ? `Gregland! I ate ${got} snacks on the way.` : 'GREGLAND. It is real. Why is the tree so dark, though?', 5); }); } else { enter('cage', 11.6, 3.4, -PI / 2, .4); fly(V(7.6, 0, 3.4), 2, .7, () => { G.squash = 1; say(pick(['Home. Smells like me.', 'Nobody noticed I was gone. Act natural.']), 3); }); } S.mode = 'fly'; return; }
   } else if (m === 'ride') {
     const f0 = frame(S.r, S.u); S.v = S.kind === 'tube' ? 9 : clamp(S.v - f0.t.y * 20 * dt, 10, 23); S.u += S.v * dt / S.r.len; const f = frame(S.r, S.u); G.p.copy(f.p).addScaledVector(f.n, -S.r.R + .05); greg.position.copy(G.p); setFrame(f.t, f.n); legs = S.kind === 'tube' ? 9 : 0; G.h = Math.atan2(f.t.x, f.t.z); if (S.kind === 'slide') { G.gape = .8; tilt.rotation.x = -.12; tilt.rotation.z = Math.sin(t * 9) * .12; S.pt -= dt; if (S.pt < 0 && need.poop > 4) { S.pt = .28; need.poop -= 1.5; dropPoop(greg.localToWorld(V(0, .5, -1.1)), f.n.clone().multiplyScalar(3)); } } if (S.u >= 1) { const e = S.end; greg.rotation.set(0, G.h, 0); yaw = G.h; e(f); G.ground = false; }
   } else if (m === 'fly') {
@@ -543,14 +762,21 @@ function update(dt) {
     S.st = (S.st || 0) - dt * S.w; if (S.st < 0) { S.st = 2; sfx.step(); } if (S.w > 16 && Math.random() < dt * 6 && need.poop > 4) { need.poop -= 1.5; dropPoop(V(19, 1.3, -3.5 + rnd(-.4, .4)), V(rnd(4, 8), rnd(4, 8), rnd(-2, 2))); }
     if (S.w > 20 && !save.lit) { save.lit = true; quest('lights'); sfx.win(); say('LET THERE BE LIGHTS. Powered by one (1) Greg.', 4); burst(V(0, 10, 0), 80, PARTY, { sp: 6, up: 6, life: 2.4, s: .2 }); }
     if (S.w >= 33.8) { gauge(null); inp.hold = false; sfx.whee(); say('I HAVE LEFT THE WHEEL', 2.5); G.p.y = 2; fly(V(-13, .8, -9), 12, 2.6, () => { L.in = true; L.splash(); }, CALM ? 1 : 4); return; } if (mag > .5 && !go && S.w < 6) { gauge(null); S.mode = 'walk'; G.p.set(17.5, 0, -.6); G.h = 0; G.vy = 4; }
+  } else if (m === 'dance') {
+    const q = C.girls[S.gi], go = inp.hold; label = 'DANCE'; S.dm = clamp(S.dm + (go ? dt / 7 : -dt / 14), 0, 1);
+    G.p.x = damp(G.p.x, S.at[0], 6, dt); G.p.z = damp(G.p.z, S.at[1], 6, dt); G.h = turn(G.h, PI, 8, dt); G.p.y = go ? beatAt(t) * .4 : 0; greg.position.copy(G.p); legs = go ? 7 : 0; if (go) { tilt.rotation.z = Math.sin(t * PI * BEAT) * .22; G.wig = .3; G.happy = .2; }
+    const n = q.name; gauge(S.dm < .25 ? `${n} is checking you out` : S.dm < .5 ? `${n} likes your moves` : S.dm < .8 ? `${n} is VERY into it` : `${n}: my place?`, S.dm);
+    if (go && Math.random() < dt * 3) burst(V(q.p.x, 2.2, q.p.z), 2, ['#ff4f9e', '#ff9cc8'], { sp: .8, up: 2, s: .14, g: 2, life: 1.2 });
+    if (S.dm >= 1) { goHome(S.gi); return; }
+    if (mag > .5 && !go) { gauge(null); S.mode = 'walk'; G.p.y = 0; G.vy = 0; }
   } else if (m === 'ball') {
     label = 'Get out'; const b = L.ball, v = b.v; v.x += mx * 17 * dt; v.z += mz * 17 * dt; if (mag && freeT < 0) yaw += Math.sin(Math.atan2(mx, mz) - yaw) * dt * .9 * mag; const k = Math.exp(-.75 * dt); v.x *= k; v.z *= k; v.y -= 22 * dt; b.p.addScaledVector(v, dt); if (b.p.y < 1.55) { b.p.y = 1.55; v.y = v.y < -3 ? -v.y * .4 : 0; } const gp = b.p.clone().setY(b.p.y - 1.55), n = collide(gp, 1.55, true); if (n) { b.p.x = gp.x; b.p.z = gp.z; const d = v.x * n.x + v.z * n.z; if (d < 0) { v.x -= 1.75 * d * n.x; v.z -= 1.75 * d * n.z; if (d < -4) { sfx.boing(.6); G.squash = .6; } } }
     const s = Math.hypot(v.x, v.z); rollMesh(L.ballM, v, 1.55, dt); G.p.set(b.p.x, b.p.y - 1.42, b.p.z); if (s > .4) G.h = turn(G.h, Math.atan2(v.x, v.z), 8, dt); greg.position.copy(G.p); greg.rotation.y = G.h; legs = s; tilt.rotation.x = -clamp(s * .02, 0, .25); dist += 2.5;
   }
-  if (m !== 'act') G.nod = damp(G.nod, nod, 8, dt); G.legs = damp(G.legs, legs, 14, dt); pose(dt, t); zone.tick(dt, t); if (m !== 'title') stepBits(dt); camera(dt, dist);
+  if (m !== 'act') G.nod = damp(G.nod, nod, 8, dt); G.legs = damp(G.legs, legs, 14, dt); pose(dt, t); vibe(dt, t); zone.tick(dt, t); if (m !== 'title') stepBits(dt); camera(dt, dist);
   // hud
   const cb = $('ctx'); if (label && !sheet) { if (cb.textContent !== label) cb.textContent = label; cb.hidden = false; } else { if (!cb.hidden) { cb.hidden = true; inp.hold = false; } }
-  if (S.mode !== 'wheel' && S.mode !== 'tube' && !$('gauge').hidden) gauge(null);
+  if (S.mode !== 'wheel' && S.mode !== 'tube' && S.mode !== 'dance' && !$('gauge').hidden) gauge(null);
   if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); if (toastT > 0) { toastT -= dt; if (toastT < .5) $('toast').classList.remove('on'); } else if (toastQ.length) { const [a, b] = toastQ.shift(), e = $('toast'); e.textContent = b; const sm = document.createElement('small'); sm.textContent = a; e.prepend(sm); e.classList.add('on'); toastT = 3; if (S.mode !== 'title') sfx.win(); }
 }
 let hudT = 0;
@@ -565,7 +791,7 @@ function camera(dt, dist) {
   else if (m === 'fly') { cp.set(G.p.x, G.p.y, G.p.z).add(V(-Math.sin(yaw) * dist * 1.1, 4, -Math.cos(yaw) * dist * 1.1)); cl.copy(G.p); k = 6; }
   else { const c = Math.cos(pitch) * dist; cp.set(G.p.x - Math.sin(yaw) * c, G.p.y + .9 + Math.sin(pitch) * dist, G.p.z - Math.cos(yaw) * c); cl.set(G.p.x, G.p.y + 1.05, G.p.z); if (m === 'act') { cl.y = .8; } k = 12; }
   if (zone === cage && m !== 'title') { cp.x = clamp(cp.x, -12.6, 12.6); cp.z = clamp(cp.z, -8.7, 8.7); } if (zone === land) { cp.x = clamp(cp.x, -27, 27); cp.z = clamp(cp.z, -22, 24.4); } if (m !== 'title' && !(A && A.hide)) for (const c of zone.cam) { const dx = cp.x - c[0], dz = cp.z - c[1], d = Math.hypot(dx, dz), rr = c[2] * (c[4] ? clamp(1.25 - cp.y / c[3], 0, 1) : 1); if (cp.y < c[3] && d < rr && d > .01) { cp.x = c[0] + dx / d * rr; cp.z = c[1] + dz / d * rr; } } if (zone !== tube) cp.y = Math.max(.7, cp.y);
-  if (snap) { camP.copy(cp); camL.copy(cl); snap = false; } else { const q = 1 - Math.exp(-k * dt); camP.lerp(cp, q); camL.lerp(cl, Math.min(1, q * 1.4)); } cam.position.copy(camP); cam.lookAt(camL);
+  if (snap) { camP.copy(cp); camL.copy(cl); snap = false; } else { const q = 1 - Math.exp(-k * dt); camP.lerp(cp, q); camL.lerp(cl, Math.min(1, q * 1.4)); } cam.position.copy(camP); cam.lookAt(camL); if (S.drunk > 0) cam.rotateZ(Math.sin(time * .9) * .11 * clamp(S.drunk / 4, 0, 1));
   const s = zone === cage ? [7, 17, 9] : [10, 20, 12]; sun.position.copy(G.p).add(V(...s)); sun.target.position.copy(G.p);
 }
 
@@ -575,11 +801,11 @@ function drop() { level++; if (level === 1) { pr = Math.min(pr, 1.5); R.setPixel
 function loop(ms) { requestAnimationFrame(loop); const raw = (ms - last) / 1000; last = ms; const dt = clamp(raw, .001, .05); if (document.hidden) return; if (!sheet) update(dt); hud(dt); music(zone.id); R.render(scene, cam); frames++; if (raw < .25 && frames > 40) { slow = lerp(slow, raw, .03); if (slow > .03 && level < 3) { slow = .016; frames = -60; drop(); } } }
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); keys.clear(); });
 
-function begin() { audio(); $('title').hidden = true; $('hud').hidden = false; S.mode = 'walk'; yaw = PI; pitch = .42; G.h = PI; G.vy = 5; G.ground = false; G.wig = 1; sfx.wheek(); G.gape = 1.6; for (const t of zone.trig) t.armed = true; $('hint').textContent = matchMedia('(pointer:coarse)').matches ? 'Slide your left thumb to scamper. Drag on the right to look.' : 'W A S D to scamper, drag to look, Space to popcorn, E to do the green button.'; say(save.done.hay ? 'I am Greg. I am back. Where is the cucumber.' : 'I am Greg. This is my cage. I am in charge here.', 4.5); }
+function begin() { audio(); $('title').hidden = true; $('hud').hidden = false; S.mode = 'walk'; yaw = PI; pitch = .42; G.h = PI; G.vy = 5; G.ground = false; G.wig = 1; sfx.wheek(); G.gape = 1.6; for (const t of zone.trig) t.armed = true; $('hint').textContent = matchMedia('(pointer:coarse)').matches ? 'Slide your left thumb to scamper. Drag on the right to look.' : 'W A S D to scamper, drag to look, Space to popcorn, E to do the green button.'; say(zone.id === 'house' && F.gf ? 'I am Greg. I live here now, with ' + F.gf.name + '. And the kids.' : save.done.hay ? 'I am Greg. I am back. Where is the cucumber.' : 'I am Greg. This is my cage. I am in charge here.', 4.5); }
 $('go').onclick = begin;
-function boot(d) { if (d && d.done) Object.assign(save, d); $('cnt').textContent = qn() + '/' + nQ; if (save.done.present) { cage.present.visible = false; } wear(save.hat || ''); enter('cage', 0, 2, 0); for (const z of [land, tube]) { scene.add(z.g); R.compile(scene, cam); scene.remove(z.g); } requestAnimationFrame(loop); $('go').disabled = false; $('go').textContent = 'Be Greg'; }
+function boot(d) { if (d && d.done) Object.assign(save, d); $('cnt').textContent = qn() + '/' + nQ; if (save.done.present) { cage.present.visible = false; } wear(save.hat || ''); if (qn() === nQ) save.club = true; F.setup(); enter(save.home === 'house' && save.gf >= 0 ? 'house' : 'cage', 0, 2, 0); for (const z of [cage, land, tube, club, house].filter(z => z !== zone)) { scene.add(z.g); R.compile(scene, cam); scene.remove(z.g); } requestAnimationFrame(loop); $('go').disabled = false; $('go').textContent = 'Be Greg'; }
 const start = d => boot(d);
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => save);
 hot && hot.ready ? hot.ready(d => start(d || hot.data)) : start(hot && hot.data);
-window.__greg = { G, S, L, save, need, zones, enter, inp, keys, startTube, get zone() { return zone; }, get ctx() { return ctx; }, useCtx, quest, setYaw: y => yaw = y, R, get level() { return level; } };
+window.__greg = { C, F, cam, clubOpen, goHome, cquest, G, S, L, save, need, zones, enter, inp, keys, startTube, get zone() { return zone; }, get ctx() { return ctx; }, useCtx, quest, setYaw: y => yaw = y, R, get level() { return level; } };
 })().catch(e => { console.error(e); document.getElementById('go').textContent = 'Greg tripped. Reload me'; });

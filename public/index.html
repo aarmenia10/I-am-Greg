@@ -77,6 +77,11 @@ svg{display:block}
 #card img{display:block;width:88%;max-width:340px;margin:6px auto 20px;border:10px solid #fff;border-bottom-width:34px;rotate:-2.5deg;box-shadow:0 8px 0 #0003}
 #card p{font-size:17px;font-weight:500;margin:12px 0}#card p:last-of-type{font-size:14px}
 #card .big{background:#fff;color:#8d1a13}
+#trip{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,#8a2fd055 62%,#2a0a3fcc 100%)}
+#fade{position:fixed;inset:0;z-index:8;background:#07030c;opacity:0;pointer-events:none;transition:opacity .9s;display:grid;place-items:center}
+#fade.on{opacity:1;pointer-events:auto}
+#fade p{font:400 clamp(32px,7vw,58px)/1.1 "Bagel Fat One",Figtree,sans-serif;color:var(--cream);opacity:0;transition:opacity .8s;text-align:center;padding:0 24px;margin:0}
+#fade p.on{opacity:1}
 @media(max-height:560px){#say{top:calc(64px + var(--t))}#gauge{top:calc(130px + var(--t))}#title h1{font-size:clamp(56px,24vh,110px)}#title{padding-block:18px 24px}#ctx{right:calc(216px + var(--r));bottom:calc(22px + var(--b))}#hint{bottom:calc(14px + var(--b))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -110,6 +115,8 @@ svg{display:block}
   </div>
 </div>
 
+<div id="trip"></div>
+<div id="fade"><p id="fadet"></p></div>
 <div id="list" class="sheet" hidden><div><h2>Greg's important list</h2><ul></ul><button class="big" data-x>Back to being Greg</button></div></div>
 <div id="card" class="sheet" hidden><div><img src="greg.jpg" alt="The real Greg, standing by his food bowl"><h2>Merry Christmas</h2>
 <p>This is me, the real Greg. Today you got to be me, which is the highest honor I can give a person.</p>

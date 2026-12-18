@@ -106,6 +106,12 @@ test('effects clear when timers end', async () => {
   assert(r[0] === '' && Math.abs(r[1] - fov) < .01 && (r[2] === '0' || r[2] === ''), 'cleared ' + r); return p;
 });
 
+test('face cam ends even when effects end first', async () => {
+  const p = await boot({ done: done19 }); await place(p, 'club', 0, 9, PI());
+  await ev(p, () => { const g = window.__greg; g.S.fried = .3; g.S.faceT = 3; }); await p.waitForTimeout(300);
+  await until(p, () => !(window.__greg.S.faceT > 0), null, 60000); return p;
+});
+
 /* Task 6 */
 async function danceWith(p, i) {
   const g = await ev(p, i => { const q = window.__greg.C.girls[i]; return [q.p.x, q.p.z]; }, i);

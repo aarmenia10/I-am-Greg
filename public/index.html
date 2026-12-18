@@ -78,6 +78,8 @@ svg{display:block}
 #card p{font-size:17px;font-weight:500;margin:12px 0}#card p:last-of-type{font-size:14px}
 #card .big{background:#fff;color:#8d1a13}
 #trip{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,#8a2fd055 62%,#2a0a3fcc 100%)}
+#rain{position:fixed;left:-50%;top:-50%;width:200%;height:200%;pointer-events:none;z-index:3;opacity:0;mix-blend-mode:color;background:conic-gradient(#ff3b3b,#ffd23e,#59f05a,#3bd8ff,#7a5bff,#ff3bd8,#ff3b3b);animation:spin 7s linear infinite}
+@keyframes spin{to{rotate:360deg}}
 #fade{position:fixed;inset:0;z-index:8;background:#07030c;opacity:0;pointer-events:none;transition:opacity .9s;display:grid;place-items:center}
 #fade.on{opacity:1;pointer-events:auto}
 #fade p{font:400 clamp(32px,7vw,58px)/1.1 "Bagel Fat One",Figtree,sans-serif;color:var(--cream);opacity:0;transition:opacity .8s;text-align:center;padding:0 24px;margin:0}
@@ -115,7 +117,7 @@ svg{display:block}
   </div>
 </div>
 
-<div id="trip"></div>
+<div id="rain"></div><div id="trip"></div>
 <div id="fade"><p id="fadet"></p></div>
 <div id="list" class="sheet" hidden><div><h2>Greg's important list</h2><ul></ul><button class="big" data-x>Back to being Greg</button></div></div>
 <div id="card" class="sheet" hidden><div><img src="greg.jpg" alt="The real Greg, standing by his food bowl"><h2>Merry Christmas</h2>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>I am Greg</title>
+<meta name="description" content="A cute 3D guinea pig simulator for phone or computer. You play as Greg, an orange, black and white guinea pig: scamper round the cage, eat hay and cucumber, hide, popcorn, poop and pee, then run through a tunnel to a Christmas playground with a wheel, hamster ball, slides, ball pit and floor piano. Third-person pet game with a checklist and hats.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#3d4a58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Greg">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--slate:#3d4a58;--deep:#26303b;--cream:#fff6e4;--fur:#a4571f;--cuke:#a9d94a;--cukedark:#2f6b25;--hut:#2f86de;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--slate);color:var(--deep);font:700 16px/1.4 Figtree,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+h1,h2{font-family:"Bagel Fat One",Figtree,sans-serif;font-weight:400;line-height:1;margin:0}
+[hidden]{display:none!important}
+svg{display:block}
+
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(34px + var(--t)) 20px calc(34px + var(--b));text-align:center;pointer-events:none;z-index:5}
+#title h1{font-size:clamp(68px,19vw,150px);color:var(--cream);text-shadow:0 5px 0 var(--fur),0 10px 0 #4a2610;letter-spacing:-.01em}
+#title p{margin:20px auto 0;color:#fff;font-size:18px;background:var(--deep);padding:6px 16px;border-radius:99px;width:fit-content}
+#go{pointer-events:auto;font:400 34px/1 "Bagel Fat One",Figtree,sans-serif;background:var(--cuke);color:#17350f;padding:20px 44px 22px;border-radius:99px;box-shadow:0 0 0 7px var(--cukedark),0 14px 0 2px #17350f}
+#go:active{transform:translateY(6px);box-shadow:0 0 0 7px var(--cukedark),0 7px 0 2px #17350f}
+#go:disabled{filter:saturate(.3);cursor:wait}
+
+#hud{position:fixed;inset:0;pointer-events:none;z-index:4}
+#hud button{pointer-events:auto}
+#needs{position:absolute;left:calc(12px + var(--l));top:calc(12px + var(--t));display:grid;gap:6px;width:132px}
+.need{display:grid;grid-template-columns:50px 1fr;align-items:center;gap:6px;background:var(--deep);color:#fff;font-size:13px;line-height:1;padding:6px 8px 6px 10px;border-radius:99px}
+.need i{display:block;height:9px;border-radius:9px;background:#0006;overflow:hidden}
+.need b{display:block;height:100%;width:50%;border-radius:9px;background:var(--c)}
+.need.hot{animation:hot .5s infinite alternate}
+@keyframes hot{to{background:#a2372a}}
+#menu{position:absolute;right:calc(12px + var(--r));top:calc(12px + var(--t));display:flex;gap:8px}
+#menu button{height:46px;min-width:46px;border-radius:99px;background:var(--cream);box-shadow:0 4px 0 var(--deep);display:grid;place-items:center;padding:0 11px;font-size:15px}
+#menu #listb{grid-auto-flow:column;gap:7px;padding:0 15px 0 12px}
+#say{position:absolute;left:50%;top:calc(146px + var(--t));translate:-50% 0;width:max-content;max-width:min(86vw,440px);background:#fff;padding:11px 18px;border-radius:24px;text-align:center;font-size:17px;line-height:1.3;box-shadow:0 5px 0 #0003;transition:opacity .25s,scale .25s;opacity:0;scale:.85}
+#say::after{content:"";position:absolute;left:50%;bottom:-19px;width:13px;height:13px;border-radius:50%;background:#fff;translate:-50% 0}
+#say.on{opacity:1;scale:1}
+#toast{position:absolute;left:50%;top:calc(78px + var(--t));translate:-50% -190px;width:max-content;max-width:90vw;background:var(--cuke);color:#17350f;box-shadow:0 0 0 5px var(--cukedark);border-radius:20px;padding:9px 20px;text-align:center;transition:translate .4s cubic-bezier(.2,1.5,.4,1);z-index:2}
+#toast small{display:block;font-size:13px}#toast.on{translate:-50% 0}
+#gauge{position:absolute;left:50%;top:calc(250px + var(--t));translate:-50% 0;width:min(70vw,330px);text-align:center;color:#fff;text-shadow:0 2px 0 #0008}
+#gauge i{display:block;height:20px;border-radius:20px;background:var(--deep);padding:4px;margin-top:6px}
+#gauge b{display:block;height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,var(--cuke),#ffd23e 60%,#ff5a3c)}
+#pad{position:absolute;right:calc(14px + var(--r));bottom:calc(16px + var(--b));width:190px;height:226px}
+#pad button{position:absolute;width:66px;height:66px;border-radius:50%;background:var(--cream);box-shadow:0 5px 0 var(--deep);display:grid;place-content:center;justify-items:center;font-size:13px;line-height:1;gap:3px}
+#pad button:active,#pad button.dn{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}
+#jump{right:0;bottom:0;width:86px!important;height:86px!important;background:#ffd23e!important;font-size:15px!important}
+#poop{right:96px;bottom:0}#pee{right:118px;bottom:78px}#wheek{right:0;bottom:98px}
+#ctx{position:absolute;right:calc(14px + var(--r));bottom:calc(192px + var(--b));min-height:60px;padding:0 24px;border-radius:99px;font:400 22px/1.05 "Bagel Fat One",Figtree,sans-serif;background:var(--cuke);color:#17350f;box-shadow:0 0 0 5px var(--cukedark),0 9px 0 1px #17350f;max-width:62vw}
+#ctx:active{transform:translateY(4px)}
+#stick{position:absolute;width:116px;height:116px;border-radius:50%;background:#26303b66;border:4px solid #fff9;left:0;top:0;margin:-58px 0 0 -58px}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--cream);box-shadow:0 4px 0 #0005}
+#hint{position:absolute;left:calc(18px + var(--l));bottom:calc(30px + var(--b));color:#fff;width:150px;background:var(--deep);border-radius:18px;padding:10px 14px;font-size:15px;line-height:1.3;transition:opacity .5s}
+
+.sheet{position:fixed;inset:0;z-index:9;background:#1b232ccc;display:grid;place-items:center;padding:calc(14px + var(--t)) 14px calc(14px + var(--b))}
+.sheet>div{background:var(--cream);border-radius:26px;width:min(100%,460px);max-height:100%;overflow:auto;padding:24px 22px;overscroll-behavior:contain;touch-action:pan-y}
+.sheet h2{font-size:34px;color:var(--fur)}
+#list ul{list-style:none;margin:14px 0 18px;padding:0;display:grid;gap:2px}
+#list li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center;padding:7px 0;font-weight:500;font-size:16px;line-height:1.25}
+#list li::before{content:"";width:22px;height:22px;border-radius:50%;border:3px solid var(--slate)}
+#list li.y{font-weight:700}
+#list li.y::before{border:4px solid var(--cukedark);background:radial-gradient(circle,#eef7c2 30%,var(--cuke) 34%)}
+.big{background:var(--hut);color:#fff;border-radius:99px;min-height:52px;width:100%;font-size:18px;background:#1f6fc2}
+#card>div{background:#b3261e;color:#fff;text-align:center}
+#card h2{color:#fff;font-size:40px}
+#card img{display:block;width:88%;max-width:340px;margin:6px auto 20px;border:10px solid #fff;border-bottom-width:34px;rotate:-2.5deg;box-shadow:0 8px 0 #0003}
+#card p{font-size:17px;font-weight:500;margin:12px 0}#card p:last-of-type{font-size:14px}
+#card .big{background:#fff;color:#8d1a13}
+@media(max-height:560px){#say{top:calc(64px + var(--t))}#gauge{top:calc(130px + var(--t))}#title h1{font-size:clamp(56px,24vh,110px)}#title{padding-block:18px 24px}#ctx{right:calc(216px + var(--r));bottom:calc(22px + var(--b))}#hint{bottom:calc(14px + var(--b))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="title"><div><h1>I am Greg</h1><p>A game about being a guinea pig</p></div><button id="go" disabled>Waking Greg</button></div>
+
+<div id="hud" hidden>
+  <div id="needs">
+    <div class="need" style="--c:#f0a545"><span>Belly</span><i><b id="n-belly"></b></i></div>
+    <div class="need" style="--c:#5cc0f5"><span>Water</span><i><b id="n-water"></b></i></div>
+    <div class="need" style="--c:#b98355"><span>Poop</span><i><b id="n-poop"></b></i></div>
+    <div class="need" style="--c:#ffe04a"><span>Pee</span><i><b id="n-pee"></b></i></div>
+  </div>
+  <div id="menu">
+    <button id="hatb" aria-label="Change hat" hidden><svg width="25" height="25" viewBox="0 0 24 24"><path d="M4 18C6 9 10 3 16 4c3 .5 4 4 4 7-2-2-3-3-4-3 1 3 2 6 2 10z" fill="#c9281e"/><circle cx="20" cy="12" r="2.6" fill="#8fa0b0"/><rect x="2" y="17" width="18" height="5" rx="2.5" fill="#8fa0b0"/></svg></button>
+    <button id="sndb" aria-label="Sound on or off"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#26303b" stroke-width="2.4" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#26303b" stroke-linejoin="round"/><path id="sndw" d="M16.5 9q2 3 0 6M19.5 6.500q4 5.500 0 11"/></svg></button>
+    <button id="listb" aria-label="Greg's important list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#26303b" stroke-width="2.8" stroke-linecap="round"><path d="M10 6h10M10 12h10M10 18h10M3 6l1.500 1.500L7 4.500M3 12l1.500 1.500L7 10.500M3 18l1.500 1.500L7 16.500"/></svg><span id="cnt">0/19</span></button>
+  </div>
+  <div id="say" role="status"></div>
+  <div id="toast"></div>
+  <div id="gauge" hidden><span id="gtxt"></span><i><b id="gbar"></b></i></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="hint"></div>
+  <button id="ctx" hidden></button>
+  <div id="pad">
+    <button id="wheek"><svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#a4571f" stroke-width="3" stroke-linecap="round"><path d="M3 8v6M9 5v12M15 2v18M21 6v10"/></svg>Wheek</button>
+    <button id="pee"><svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 1c4 7 8 10 8 15a8 7.500 0 0 1-16 0C2 11 6 8 10 1z" fill="#f5c518"/></svg>Pee</button>
+    <button id="poop"><svg width="30" height="22" viewBox="0 0 30 22" fill="#5b3417"><ellipse cx="8" cy="15" rx="7" ry="4" transform="rotate(-18 8 15)"/><ellipse cx="22" cy="16" rx="7" ry="4" transform="rotate(14 22 16)"/><ellipse cx="15" cy="6" rx="7" ry="4" transform="rotate(8 15 6)"/></svg>Poop</button>
+    <button id="jump"><svg width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="#26303b" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14L15 4l10 10M5 23l10-9 10 9"/></svg>Popcorn</button>
+  </div>
+</div>
+
+<div id="list" class="sheet" hidden><div><h2>Greg's important list</h2><ul></ul><button class="big" data-x>Back to being Greg</button></div></div>
+<div id="card" class="sheet" hidden><div><img src="greg.jpg" alt="The real Greg, standing by his food bowl"><h2>Merry Christmas</h2>
+<p>This is me, the real Greg. Today you got to be me, which is the highest honor I can give a person.</p>
+<p>Thank you for the cucumber. If there has been no cucumber yet today, please see to that.</p>
+<p>Love, Greg</p><p>My human did the typing. I did the pooping.</p><button class="big" data-x>Keep being Greg</button></div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -194,10 +194,15 @@ function pose(dt, t) {
 /* ---------- sound ---------- */
 let AC, out, mus, noiseB;
 function audio() {
-  if (AC) { AC.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  if (AC) { if (AC.state !== 'running') AC.resume().catch(() => {}); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  // iPhones mute web audio when the ring switch is on silent unless the page asks for playback audio (iOS 17+)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   try { AC = new C(); } catch (e) { return; } out = AC.createGain(); out.gain.value = save.mute ? 0 : .8; out.connect(AC.destination); mus = AC.createGain(); mus.gain.value = .5; mus.connect(out);
   noiseB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
+// iOS only lets a tap start or resume audio from touchend, click or keydown, never pointerdown, and it suspends
+// audio after a call, the lock screen or switching apps. So every finished tap or key press wakes it back up.
+for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (AC) audio(); }, { capture: true, passive: true });
 function tone(f0, f1, len, vol = .2, type = 'sine', at = 0, dest = out) { if (!AC) return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.02, len / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(dest); o.start(t); o.stop(t + len + .02); }
 function hiss(len, freq, vol = .2, at = 0, q = 1) { if (!AC) return; const t = AC.currentTime + at, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseB; s.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + len); }
 const sfx = {
